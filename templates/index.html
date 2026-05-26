@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InspireWorks IVR Demo — Plivo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 32px rgba(0,0,0,.10);
+      width: 100%;
+      max-width: 480px;
+      padding: 40px 36px 36px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .logo-badge {
+      background: #e63946;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: .5px;
+    }
+
+    .logo-text { font-size: 20px; font-weight: 700; color: #1a202c; }
+
+    h1 { font-size: 22px; font-weight: 700; color: #1a202c; margin-bottom: 6px; }
+    p.sub { color: #718096; font-size: 14px; margin-bottom: 28px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 6px;
+    }
+
+    input[type="tel"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 15px;
+      color: #1a202c;
+      transition: border-color .2s;
+      outline: none;
+    }
+
+    input[type="tel"]:focus { border-color: #e63946; }
+
+    .hint { font-size: 12px; color: #a0aec0; margin-top: 6px; }
+
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      background: #e63946;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+      letter-spacing: .3px;
+    }
+
+    button:hover:not(:disabled) { background: #c1121f; transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { background: #feb2b2; cursor: not-allowed; }
+
+    .status {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status.success { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+    .status.error   { background: #fff5f5; border: 1px solid #feb2b2; color: #9b2c2c; }
+    .status.loading { background: #ebf8ff; border: 1px solid #90cdf4; color: #2b6cb0; }
+
+    .divider { border: none; border-top: 1px solid #edf2f7; margin: 28px 0; }
+
+    .flow-title { font-size: 13px; font-weight: 700; color: #4a5568; margin-bottom: 14px; }
+
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: #4a5568;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      background: #fed7d7;
+      color: #c53030;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+    }
+
+    .step-text strong { color: #1a202c; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <span class="logo-badge">PLIVO</span>
+      <span class="logo-text">InspireWorks IVR Demo</span>
+    </div>
+
+    <h1>Make an Outbound Call</h1>
+    <p class="sub">Enter a phone number to trigger the IVR demo. The system will call you and walk through OTP authentication and the multi-level menu.</p>
+
+    <label for="phone">Target Phone Number</label>
+    <input type="tel" id="phone" placeholder="+91XXXXXXXXXX" />
+    <p class="hint">Include country code, e.g. +919876543210</p>
+
+    <button id="callBtn" onclick="makeCall()">📞 Initiate Call</button>
+
+    <div class="status" id="status"></div>
+
+    <hr class="divider" />
+
+    <p class="flow-title">📋 Call Flow</p>
+    <div class="flow">
+      <div class="flow-step">
+        <span class="step-num">1</span>
+        <span class="step-text"><strong>OTP Auth</strong> — Enter 4-digit OTP (DDMM birthdate). Wrong OTP loops until correct.</span>
+      </div>
+      <div class="flow-step">
+        <span class="step-num">2</span>
+        <span class="step-text"><strong>Language</strong> — Press <strong>1</strong> for English, <strong>2</strong> for Spanish.</span>
+      </div>
+      <div class="flow-step">
+        <span class="step-num">3</span>
+        <span class="step-text"><strong>Action</strong> — Press <strong>1</strong> to play audio, <strong>2</strong> to connect to associate.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function makeCall() {
+      const phone = document.getElementById('phone').value.trim();
+      const btn   = document.getElementById('callBtn');
+      const box   = document.getElementById('status');
+
+      if (!phone) {
+        showStatus('Please enter a phone number.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Calling…';
+      showStatus('Initiating call, please wait…', 'loading');
+
+      try {
+        const res  = await fetch('/make_call', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to_number: phone }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          showStatus(`✅ ${data.message}<br><small>Request UUID: ${data.request_uuid}</small>`, 'success');
+        } else {
+          showStatus(`❌ Error: ${data.error}`, 'error');
+        }
+      } catch (err) {
+        showStatus(`❌ Network error: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📞 Initiate Call';
+      }
+    }
+
+    function showStatus(msg, type) {
+      const box = document.getElementById('status');
+      box.innerHTML = msg;
+      box.className = `status ${type}`;
+      box.style.display = 'block';
+    }
+
+    document.getElementById('phone').addEventListener('keydown', e => {
+      if (e.key === 'Enter') makeCall();
+    });
+  </script>
+</body>
+</html>
